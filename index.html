@@ -183,6 +183,18 @@ body.inside .bar{position:sticky;top:env(safe-area-inset-top,0px);background:#25
 body.inside .search{padding:5px 12px;font-size:15px;margin-bottom:6px}
 body.inside .info{margin:2px;font-size:13px}
 body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
+/* پہلی سکرین: سب کچھ بغیر سکرول کے نظر آئے */
+header h1 img{width:auto;max-width:100%;margin:0 auto;max-height:clamp(170px,calc(100vh - 340px),560px);max-height:clamp(170px,calc(100svh - 340px),560px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+header .faizan{margin-top:2px;line-height:2;font-size:clamp(13px,3.7vw,19px)}
+header .takhallus{margin:0;line-height:1.7;font-size:clamp(28px,8vw,40px)}
+header .takhallus .azhar{line-height:1.4}
+header{padding-bottom:0}
+.container{padding-top:2px}
+body:not(.inside) .sections:not(.compact){margin:2px 0 8px}
+body:not(.inside) .sections:not(.compact) .section{padding:0 4px 8px;line-height:1.75;font-size:clamp(21px,6vw,30px)}
+body:not(.inside) .sections:not(.compact) .section small{font-size:14px;line-height:1.8}
+body:not(.inside) .search{margin-bottom:8px;padding-block:3px}
+.tool{line-height:2.1;padding-bottom:8px}
 </style>
 <script>document.documentElement.dir="rtl";document.documentElement.lang="ur"</script>
 <header>
