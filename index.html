@@ -147,7 +147,7 @@ header .faizan{
 .offline button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
 .offline p{font-size:15px;color:#fff0c2;margin:6px 0 0}
 .offline progress{width:min(100%,340px);height:10px;accent-color:#d8ae52}
-body.inside .offline{display:none}
+.offline{display:none!important}
 .reader{position:fixed;inset:0;z-index:30;background:#250b16;overflow-y:auto;overscroll-behavior:contain;padding:0 0 30px}
 .reader-bar{position:sticky;top:0;display:flex;align-items:center;gap:8px;background:#250b16;border-bottom:2px solid #c99b45;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px}
 .reader-bar h2{flex:1;min-width:0;margin:0;font-size:16px;line-height:2.2;color:#ffe2a0;overflow-wrap:anywhere}
@@ -197,15 +197,15 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
   <button type="button" class="section" data-lang="punjabi">پنجابی کلام<small></small></button>
  </nav>
 
+ <input id="search" class="search" type="search" autocomplete="off"
+ aria-label="کلام تلاش کریں"
+ placeholder="تلاش کریں۔۔۔ اردو یا Roman میں">
+
  <div class="tools" id="tools">
   <button type="button" id="favbtn" class="tool">♥ پسندیدہ کلام<span id="favcount"></span></button>
   <button type="button" id="installbtn" class="tool" hidden>📲 موبائل میں ایپ</button>
   <p id="installhelp" hidden></p>
  </div>
-
- <input id="search" class="search" type="search" autocomplete="off"
- aria-label="کلام تلاش کریں"
- placeholder="تلاش کریں۔۔۔ اردو یا Roman میں">
 
  <div id="view">
   <div class="bar">
