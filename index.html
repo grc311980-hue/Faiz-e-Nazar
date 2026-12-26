@@ -1,5 +1,10 @@
 <!doctype html>
-<html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
+<html lang="ur" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="فیضِ نظر">
+</head><body style="margin:0">
 <title>فیضِ نظر</title>
 <meta name="claude:search" content="کلامِ ازہر فیضی کی لائبریری۔ اردو اور پنجابی کلام کو کیٹیگری سے دیکھیں یا اردو اور Roman میں تلاش کریں۔">
 
@@ -136,6 +141,11 @@ header .faizan{
 .sections .section.active small{color:#2a0c18}
 .search{color:#2a0c18;-webkit-text-fill-color:#2a0c18;caret-color:#2a0c18;color-scheme:light;line-height:2.2;padding-block:6px}
 .search::placeholder{color:#7a6a62;-webkit-text-fill-color:#7a6a62}
+.sections:not(.compact) ~ #view{min-height:0}
+.install{text-align:center;padding:0 14px}
+.install button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
+.install p{font-size:15px;color:#fff0c2;max-width:430px;margin:10px auto 0;line-height:2.4}
+body.inside .install{display:none}
 header .takhallus{font-size:clamp(24px,7vw,34px);line-height:2.3;color:#f4d183;margin:18px 0 0;text-align:center;text-shadow:0 2px 3px #000}
 .container{padding-top:8px}
 body:not(.inside) .sections:not(.compact) .section{
@@ -187,6 +197,11 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
   <div id="list"></div>
  </div>
  <div class="info" id="otherbox"><button type="button" id="other" class="link-btn" hidden></button></div>
+</div>
+
+<div class="install" id="install" hidden>
+ <button type="button" id="installbtn">📲 موبائل کی سکرین پر آئیکن بنائیں</button>
+ <p id="installhelp" hidden></p>
 </div>
 
 <footer>
@@ -2416,6 +2431,26 @@ $("back").onclick=()=>{
 addEventListener("popstate",()=>{$("search").value="";readHash()});
 readHash();
 loadKalam();
+
+/* ---------- موبائل کی سکرین پر آئیکن ---------- */
+// صرف پڑھنے والوں کے لنک (GitHub Pages) پر، اور جب ایپ پہلے سے آئیکن سے نہ کھلی ہو
+(function(){
+ const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ if(!location.hostname.endsWith("github.io")||installed)return;
+ let prompt=null;
+ $("install").hidden=false;
+ addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt=e});
+ addEventListener("appinstalled",()=>{$("install").hidden=true});
+ $("installbtn").onclick=async()=>{
+  if(prompt){const p=prompt;prompt=null;p.prompt();return}
+  const help=$("installhelp");
+  help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)
+   ?"آئی فون: یہ لنک Safari میں کھولیں، شیئر کا بٹن دبائیں، پھر Add to Home Screen دبائیں۔"
+   :"یہ لنک Chrome میں کھولیں، اوپر تین نقطے ⋮ دبائیں، پھر Add to Home screen (یا Install app) دبائیں۔";
+  help.hidden=false;
+  help.scrollIntoView({block:"nearest"});
+ };
+})();
 </script>
 
 
