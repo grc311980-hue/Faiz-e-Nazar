@@ -57,7 +57,9 @@ def publish(message):
     if not os.environ.get("GITHUB_ACTIONS"):
         return
     run = lambda *a: subprocess.run(a, check=False).returncode
-    run("git", "add", "-A", OUT, "tools/refresh.txt")
+    paths = [OUT] + [p for p in ["tools/refresh.txt"] if os.path.exists(p)]
+    if run("git", "add", "-A", "--", *paths) != 0:
+        sys.exit("git add ناکام")
     if run("git", "diff", "--cached", "--quiet") == 0:
         return
     run("git", "commit", "-qm", message)

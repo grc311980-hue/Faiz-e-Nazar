@@ -142,10 +142,6 @@ header .faizan{
 .search{color:#2a0c18;-webkit-text-fill-color:#2a0c18;caret-color:#2a0c18;color-scheme:light;line-height:2.2;padding-block:6px}
 .search::placeholder{color:#7a6a62;-webkit-text-fill-color:#7a6a62}
 .sections:not(.compact) ~ #view{min-height:0}
-.install{text-align:center;padding:0 14px}
-.install button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
-.install p{font-size:15px;color:#fff0c2;max-width:430px;margin:10px auto 0;line-height:2.4}
-body.inside .install{display:none}
 .notice{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;background:#fff3d6;color:#2a0c18;border:2px solid #c99b45;border-radius:12px;padding:6px 14px;text-align:center;line-height:2.3}
 .offline{text-align:center;padding:10px 14px 0}
 .offline button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
@@ -160,12 +156,10 @@ body.inside .offline{display:none}
 body.reading{overflow:hidden}
 body.inside.group #categories{display:grid;order:2}
 body.inside.group #view{display:block}
-.favbtn{display:block;width:100%;margin:0 0 16px;border:3px double #d8ae52;border-radius:14px;background:linear-gradient(180deg,#6b0f22,#2a0408);color:#f8dc92;font-size:19px;line-height:2.4;cursor:pointer}
-body.inside .favbtn{display:none}
-.favbox{max-width:520px;margin:12px auto 24px;padding:0 14px}
-.favbox .favbtn{margin:0}
-header .faizan span{display:block}
-header .faizan{font-size:clamp(17px,4.6vw,23px)!important;line-height:2.4!important;max-width:540px;width:calc(100% - 12px);padding:2px 4px!important}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.tool{flex:1 1 0;min-width:0;border:3px double #d8ae52;border-radius:14px;background:linear-gradient(180deg,#6b0f22,#2a0408);color:#f8dc92;font-size:16px;line-height:2.6;padding:2px 4px;cursor:pointer}
+.tools p{flex-basis:100%;margin:0;text-align:center;font-size:15px;color:#fff0c2;line-height:2.4}
+body.inside .tools{display:none}
 .heart{flex:none;min-width:36px;border:1px solid #9c7138;border-radius:6px;background:transparent;color:#f3d58f;font:20px/1.4 serif;padding:0 6px;cursor:pointer}
 .heart[aria-pressed="true"]{color:#ff5a6e;border-color:#ff5a6e}
 header .takhallus span{display:inline-block;margin:0 .1em}
@@ -203,6 +197,12 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
   <button type="button" class="section" data-lang="punjabi">پنجابی کلام<small></small></button>
  </nav>
 
+ <div class="tools" id="tools">
+  <button type="button" id="favbtn" class="tool">♥ پسندیدہ کلام<span id="favcount"></span></button>
+  <button type="button" id="installbtn" class="tool" hidden>📲 موبائل میں ایپ</button>
+  <p id="installhelp" hidden></p>
+ </div>
+
  <input id="search" class="search" type="search" autocomplete="off"
  aria-label="کلام تلاش کریں"
  placeholder="تلاش کریں۔۔۔ اردو یا Roman میں">
@@ -237,15 +237,6 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
   <a id="readerpdf" target="_blank" rel="noopener">PDF</a>
  </div>
  <div id="pages"></div>
-</div>
-
-<div class="install" id="install" hidden>
- <button type="button" id="installbtn">📲 موبائل کی سکرین پر آئیکن بنائیں</button>
- <p id="installhelp" hidden></p>
-</div>
-
-<div class="favbox">
- <button type="button" id="favbtn" class="favbtn">♥ میرے پسندیدہ کلام<span id="favcount"></span></button>
 </div>
 
 <div class="notice" id="notice" role="status" hidden></div>
@@ -2326,6 +2317,11 @@ function toggleFav(k){
  else favs.push({id:favId(k),name:k.name});
  saveFavs(); showFavCount();
  notice(on?"پسندیدہ سے نکال دیا۔":"♥ پسندیدہ میں شامل ہو گیا۔");
+ if(!on)cacheKalam(k).then(ok=>{
+  if(!isFav(k))return;
+  if(ok)notice("♥ پسندیدہ میں شامل۔ یہ کلام اب بغیر انٹرنیٹ بھی کھلے گا۔");
+  else if(READERS_SITE)notice("♥ پسندیدہ میں شامل۔ مگر آف لائن ابھی محفوظ نہیں ہوا، انٹرنیٹ کے ساتھ ایپ دوبارہ کھولیں۔");
+ });
 }
 
 // ہر کلک پر: پتہ محفوظ، فہرست تیار، اور اسکرین وہاں تک
@@ -2554,7 +2550,7 @@ addEventListener("popstate",()=>{
  $("search").value="";readHash();
 });
 readHash();
-loadKalam();
+const kalamReady=Promise.resolve(loadKalam());
 
 // بغیر انٹرنیٹ کھلنے کے لیے (صرف پڑھنے والوں کے لنک پر)
 const READERS_SITE=location.hostname.endsWith("github.io")||location.hostname==="localhost";
@@ -2597,6 +2593,20 @@ $("readerback").onclick=()=>{
 const remember = v => {try{localStorage.setItem("faizOffline",v)}catch{}};
 const remembered = () => {try{return localStorage.getItem("faizOffline")}catch{return null}};
 let saving=false;
+
+// ایک کلام کے سارے صفحے موبائل میں محفوظ کرنا؛ کامیابی پر true
+async function cacheKalam(k){
+ if(!READERS_SITE||!("caches" in window)||!pagesOf(k))return false;
+ try{
+  const cache=await caches.open(KALAM_CACHE);
+  for(const u of pageURLs(driveId(k),pagesOf(k)))
+   if(!await cache.match(u))await cache.add(u);
+  return true;
+ }catch(e){console.warn(e.message);return false}
+}
+async function cacheFavs(){
+ for(const k of kalam.filter(isFav))await cacheKalam(k);
+}
 
 async function missingPages(){
  const cache=await caches.open(KALAM_CACHE);
@@ -2658,6 +2668,9 @@ async function startOffline(){
   pageIndex=await res.json();
  }catch(e){console.warn(e.message);return}
  if(!Object.keys(pageIndex).length)return;
+ await kalamReady;
+ navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
+ await cacheFavs();
  $("offline").hidden=false;
  const missing=await showSaved();
  // آئیکن سے کھلی ایپ یا پہلے محفوظ کرنے والے: باقی خود بخود (Data Saver ہو تو نہیں)
@@ -2671,20 +2684,20 @@ addEventListener("online",()=>{if(!saving)startOffline()});
 /* ---------- موبائل کی سکرین پر آئیکن ---------- */
 // صرف پڑھنے والوں کے لنک (GitHub Pages) پر، اور جب ایپ پہلے سے آئیکن سے نہ کھلی ہو
 (function(){
+ if(!location.hostname.endsWith("github.io")&&location.hostname!=="localhost")return;
  const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
- if(!location.hostname.endsWith("github.io")||installed)return;
  let prompt=null;
- $("install").hidden=false;
+ $("installbtn").hidden=false;
  addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt=e});
- addEventListener("appinstalled",()=>{$("install").hidden=true});
  $("installbtn").onclick=async()=>{
-  if(prompt){const p=prompt;prompt=null;p.prompt();return}
+  if(prompt&&!installed){const p=prompt;prompt=null;p.prompt();return}
   const help=$("installhelp");
-  help.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)
+  help.textContent=installed
+   ?"✅ آپ ایپ آئیکن ہی سے کھولے ہوئے ہیں۔"
+   :/iphone|ipad|ipod/i.test(navigator.userAgent)
    ?"آئی فون: یہ لنک Safari میں کھولیں، شیئر کا بٹن دبائیں، پھر Add to Home Screen دبائیں۔"
    :"یہ لنک Chrome میں کھولیں، اوپر تین نقطے ⋮ دبائیں، پھر Add to Home screen (یا Install app) دبائیں۔";
   help.hidden=false;
-  help.scrollIntoView({block:"nearest"});
  };
 })();
 </script>

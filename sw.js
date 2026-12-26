@@ -1,6 +1,6 @@
 // فیضِ نظر: بغیر انٹرنیٹ کھلنے کی سہولت
 // انٹرنیٹ ہو تو ہمیشہ تازہ ایپ، نہ ہو تو موبائل میں محفوظ کاپی
-const CACHE = "faiz-v2";
+const CACHE = "faiz-v3";
 const KALAM = "faiz-kalam";   // محفوظ کیے ہوئے کلام کے صفحے
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Gulzar&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap";
