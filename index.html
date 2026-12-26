@@ -146,6 +146,7 @@ header .faizan{
 .install button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
 .install p{font-size:15px;color:#fff0c2;max-width:430px;margin:10px auto 0;line-height:2.4}
 body.inside .install{display:none}
+.notice{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;background:#fff3d6;color:#2a0c18;border:2px solid #c99b45;border-radius:12px;padding:6px 14px;text-align:center;line-height:2.3}
 header .takhallus span{display:inline-block;margin:0 .1em}
 header .takhallus .azhar{font-size:1.28em;line-height:1.8}
 header .takhallus{font-size:clamp(32px,9.4vw,44px);line-height:2.3;color:#f4d183;margin:18px 0 0;text-align:center;text-shadow:0 2px 3px #000}
@@ -205,6 +206,8 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
  <button type="button" id="installbtn">📲 موبائل کی سکرین پر آئیکن بنائیں</button>
  <p id="installhelp" hidden></p>
 </div>
+
+<div class="notice" id="notice" role="status" hidden></div>
 
 <footer>
  فیضِ نظر — نعت، منقبت اور صوفیانہ کلام
@@ -2328,6 +2331,14 @@ function showCategories(){
 // صرف محفوظ لنک (javascript: وغیرہ نہیں)
 const safeLink = u => !/^\s*(javascript|data|vbscript):/i.test(u);
 
+let noticeTimer;
+function notice(text){
+ const n=$("notice");
+ n.textContent=text; n.hidden=false;
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>n.hidden=true,6000);
+}
+
 function button(href,label){
  const a=document.createElement("a");
  a.className="open";
@@ -2335,6 +2346,9 @@ function button(href,label){
  a.target="_blank";
  a.rel="noopener";
  a.textContent=label;
+ a.addEventListener("click",()=>{
+  if(!navigator.onLine)notice("انٹرنیٹ بند ہے۔ کلام کی PDF کھولنے کے لیے انٹرنیٹ چاہیے۔");
+ });
  return a;
 }
 
@@ -2433,6 +2447,10 @@ $("back").onclick=()=>{
 addEventListener("popstate",()=>{$("search").value="";readHash()});
 readHash();
 loadKalam();
+
+// بغیر انٹرنیٹ کھلنے کے لیے (صرف پڑھنے والوں کے لنک پر)
+if("serviceWorker" in navigator && (location.hostname.endsWith("github.io")||location.hostname==="localhost"))
+ navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e.message));
 
 /* ---------- موبائل کی سکرین پر آئیکن ---------- */
 // صرف پڑھنے والوں کے لنک (GitHub Pages) پر، اور جب ایپ پہلے سے آئیکن سے نہ کھلی ہو
