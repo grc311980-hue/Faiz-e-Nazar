@@ -147,6 +147,17 @@ header .faizan{
 .install p{font-size:15px;color:#fff0c2;max-width:430px;margin:10px auto 0;line-height:2.4}
 body.inside .install{display:none}
 .notice{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;background:#fff3d6;color:#2a0c18;border:2px solid #c99b45;border-radius:12px;padding:6px 14px;text-align:center;line-height:2.3}
+.offline{text-align:center;padding:10px 14px 0}
+.offline button{border:3px double #d8ae52;border-radius:30px;background:linear-gradient(180deg,#4a0710,#230307);color:#f8dc92;font-size:16px;padding:4px 20px;cursor:pointer;line-height:2.3}
+.offline p{font-size:15px;color:#fff0c2;margin:6px 0 0}
+.offline progress{width:min(100%,340px);height:10px;accent-color:#d8ae52}
+body.inside .offline{display:none}
+.reader{position:fixed;inset:0;z-index:30;background:#250b16;overflow-y:auto;overscroll-behavior:contain;padding:0 0 30px}
+.reader-bar{position:sticky;top:0;display:flex;align-items:center;gap:8px;background:#250b16;border-bottom:2px solid #c99b45;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px}
+.reader-bar h2{flex:1;min-width:0;margin:0;font-size:16px;line-height:2.2;color:#ffe2a0;overflow-wrap:anywhere}
+.reader-bar a{flex:none;color:#f3d58f;font-size:13px}
+.reader img{display:block;width:calc(100% - 12px);max-width:700px;margin:8px auto 0;background:#fff;border-radius:6px}
+body.reading{overflow:hidden}
 header .takhallus span{display:inline-block;margin:0 .1em}
 header .takhallus .azhar{font-size:1.28em;line-height:1.8}
 header .takhallus{font-size:clamp(32px,9.4vw,44px);line-height:2.3;color:#f4d183;margin:18px 0 0;text-align:center;text-shadow:0 2px 3px #000}
@@ -200,6 +211,21 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
   <div id="list"></div>
  </div>
  <div class="info" id="otherbox"><button type="button" id="other" class="link-btn" hidden></button></div>
+</div>
+
+<div class="offline" id="offline" hidden>
+ <button type="button" id="savebtn">⬇️ سارے کلام موبائل میں محفوظ کریں</button>
+ <progress id="saveprogress" max="1" value="0" hidden></progress>
+ <p id="savestatus" aria-live="polite"></p>
+</div>
+
+<div class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="readertitle" hidden>
+ <div class="reader-bar">
+  <button type="button" class="back" id="readerback">→ واپس</button>
+  <h2 id="readertitle"></h2>
+  <a id="readerpdf" target="_blank" rel="noopener">PDF</a>
+ </div>
+ <div id="pages"></div>
 </div>
 
 <div class="install" id="install" hidden>
@@ -2346,9 +2372,6 @@ function button(href,label){
  a.target="_blank";
  a.rel="noopener";
  a.textContent=label;
- a.addEventListener("click",()=>{
-  if(!navigator.onLine)notice("انٹرنیٹ بند ہے۔ کلام کی PDF کھولنے کے لیے انٹرنیٹ چاہیے۔");
- });
  return a;
 }
 
@@ -2361,7 +2384,12 @@ function makeCard(k){
  details.append(title);
  const links=document.createElement("div");
  links.className="links";
- links.append(button(k.link,"کلام کھولیں"));
+ const open=button(k.link,"کلام کھولیں");
+ open.addEventListener("click",e=>{
+  if(pagesOf(k)){e.preventDefault();openReader(k)}
+  else if(!navigator.onLine)notice("انٹرنیٹ بند ہے اور یہ کلام ابھی محفوظ نہیں ہوا۔");
+ });
+ links.append(open);
  if(k.audio)links.append(button(k.audio,"آڈیو"));
  if(k.video)links.append(button(k.video,"ویڈیو"));
  if(k.youtube)links.append(button(k.youtube,"YouTube"));
@@ -2444,13 +2472,122 @@ $("retry").onclick=loadKalam;
 $("back").onclick=()=>{
  if(history.state&&history.state.inApp){history.back()}else go(lang);
 };
-addEventListener("popstate",()=>{$("search").value="";readHash()});
+addEventListener("popstate",()=>{
+ if(!$("reader").hidden){closeReader();return} // واپس: صرف کلام بند ہو، فہرست وہیں رہے
+ $("search").value="";readHash();
+});
 readHash();
 loadKalam();
 
 // بغیر انٹرنیٹ کھلنے کے لیے (صرف پڑھنے والوں کے لنک پر)
-if("serviceWorker" in navigator && (location.hostname.endsWith("github.io")||location.hostname==="localhost"))
+const READERS_SITE=location.hostname.endsWith("github.io")||location.hostname==="localhost";
+if("serviceWorker" in navigator && READERS_SITE)
  navigator.serviceWorker.register("sw.js").catch(e=>console.warn(e.message));
+
+/* ---------- ایپ کے اندر کلام پڑھنا اور آف لائن محفوظ کرنا ---------- */
+const KALAM_CACHE="faiz-kalam";
+let pageIndex={};   // Drive id → [صفحات, نشان]
+const driveId = k => (/\/d\/([\w-]+)/.exec(k.link)||[])[1];
+const pagesOf = k => pageIndex[driveId(k)];
+const pageURLs = (id,[n,v]) => Array.from({length:n},(_,i)=>"kalam/"+id+"/"+(i+1)+".webp?v="+v);
+
+function openReader(k){
+ const id=driveId(k);
+ $("readertitle").textContent=k.name;
+ $("readerpdf").href=k.link;
+ $("pages").replaceChildren(...pageURLs(id,pageIndex[id]).map((u,i)=>{
+  const img=new Image();
+  img.alt=k.name+" — صفحہ "+(i+1);
+  img.onerror=()=>notice("یہ کلام ابھی موبائل میں محفوظ نہیں۔ ایک بار انٹرنیٹ کے ساتھ کھولیں۔");
+  img.src=u;
+  return img;
+ }));
+ $("reader").hidden=false; $("reader").scrollTop=0;
+ document.body.classList.add("reading");
+ try{history.pushState({inApp:true,reader:true},"")}catch(e){console.warn(e)}
+}
+function closeReader(){
+ $("reader").hidden=true;
+ $("pages").replaceChildren();
+ document.body.classList.remove("reading");
+}
+$("readerback").onclick=()=>{
+ if(history.state&&history.state.reader)history.back(); else closeReader();
+};
+
+const remember = v => {try{localStorage.setItem("faizOffline",v)}catch{}};
+const remembered = () => {try{return localStorage.getItem("faizOffline")}catch{return null}};
+let saving=false;
+
+async function missingPages(){
+ const cache=await caches.open(KALAM_CACHE);
+ const have=new Set((await cache.keys()).map(r=>r.url));
+ const all=Object.entries(pageIndex).flatMap(([id,info])=>pageURLs(id,info))
+  .map(u=>new URL(u,location.href).href);
+ // پرانے نسخے ہٹانا
+ const keep=new Set(all);
+ await Promise.all([...have].filter(u=>!keep.has(u)).map(u=>cache.delete(u)));
+ return {cache,total:all.length,missing:all.filter(u=>!have.has(u))};
+}
+
+async function showSaved(){
+ const {total,missing}=await missingPages();
+ const done=total-missing.length, count=Object.keys(pageIndex).length;
+ $("savebtn").hidden=!missing.length;
+ $("saveprogress").hidden=true;
+ $("savestatus").textContent=!missing.length
+  ?"✅ "+count+" کلام موبائل میں محفوظ ہیں، بغیر انٹرنیٹ پڑھے جا سکتے ہیں۔"
+  :done?"کچھ کلام ابھی محفوظ ہونا باقی ہیں۔":"ایک بار محفوظ کر لیں تو بغیر انٹرنیٹ پڑھ سکیں گے (تقریباً 60 سے 90 MB)۔";
+ return missing.length;
+}
+
+async function saveAll(){
+ if(saving||!navigator.onLine)return;
+ saving=true; remember("yes");
+ try{
+  navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
+  const {cache,total,missing}=await missingPages();
+  $("savebtn").hidden=true;
+  $("saveprogress").hidden=false;
+  let done=total-missing.length, failed=0, next=0;
+  const worker=async()=>{
+   while(next<missing.length && failed<20){
+    const u=missing[next++];
+    try{await cache.add(u);done++}catch(e){failed++}
+    if(done%20===0||done===total){
+     $("saveprogress").value=done/total;
+     $("savestatus").textContent="محفوظ ہو رہے ہیں… "+Math.round(done/total*100)+"٪ (ایپ کھلی رکھیں)";
+    }
+   }
+  };
+  await Promise.all(Array.from({length:6},worker));
+  await showSaved();
+ }catch(e){
+  console.warn(e.message);
+  $("savestatus").textContent="محفوظ نہیں ہو سکے۔ موبائل میں جگہ اور انٹرنیٹ دیکھیں۔";
+  $("savebtn").hidden=false;
+ }
+ saving=false;
+}
+$("savebtn").onclick=saveAll;
+
+async function startOffline(){
+ if(!READERS_SITE||!("caches" in window))return;
+ try{
+  const res=await fetch("kalam/index.json",{cache:"no-cache"});
+  if(!res.ok)return;
+  pageIndex=await res.json();
+ }catch(e){console.warn(e.message);return}
+ if(!Object.keys(pageIndex).length)return;
+ $("offline").hidden=false;
+ const missing=await showSaved();
+ // آئیکن سے کھلی ایپ یا پہلے محفوظ کرنے والے: باقی خود بخود (Data Saver ہو تو نہیں)
+ const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+ const saver=navigator.connection&&navigator.connection.saveData;
+ if(missing && navigator.onLine && !saver && (installed||remembered()==="yes"))saveAll();
+}
+startOffline();
+addEventListener("online",()=>{if(!saving)startOffline()});
 
 /* ---------- موبائل کی سکرین پر آئیکن ---------- */
 // صرف پڑھنے والوں کے لنک (GitHub Pages) پر، اور جب ایپ پہلے سے آئیکن سے نہ کھلی ہو

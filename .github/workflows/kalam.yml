@@ -1,0 +1,29 @@
+name: Offline kalam
+on:
+  push:
+    branches: [main]
+    paths: [index.html, tools/**, .github/workflows/kalam.yml]
+  schedule:
+    - cron: "17 20 * * *"   # روزانہ: جو رہ گئے ہوں
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: kalam
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils python3-pil
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: /usr/bin/python3 tools/build_kalam.py
+      - name: GitHub Pages دوبارہ بنانا
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
