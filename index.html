@@ -158,6 +158,8 @@ body.inside .offline{display:none}
 .reader-bar a{flex:none;color:#f3d58f;font-size:13px}
 .reader img{display:block;width:calc(100% - 12px);max-width:700px;margin:8px auto 0;background:#fff;border-radius:6px}
 body.reading{overflow:hidden}
+body.inside.group #categories{display:grid;order:2}
+body.inside.group #view{display:block}
 header .takhallus span{display:inline-block;margin:0 .1em}
 header .takhallus .azhar{font-size:1.28em;line-height:1.8}
 header .takhallus{font-size:clamp(32px,9.4vw,44px);line-height:2.3;color:#f4d183;margin:18px 0 0;text-align:center;text-shadow:0 2px 3px #000}
@@ -234,10 +236,6 @@ body.inside .heading{border-bottom:3px solid var(--c,#9c7138)}
 </div>
 
 <div class="notice" id="notice" role="status" hidden></div>
-
-<footer>
- فیضِ نظر — نعت، منقبت اور صوفیانہ کلام
-</footer>
 
 <!-- محفوظ کاپی (24 دسمبر 2026): صرف تب استعمال ہوتی ہے جب Google Sheet نہ کھلے -->
 <script type="text/csv" id="backup">
@@ -2317,8 +2315,10 @@ function render(){
  $("heading").hidden=!lang||lang==="check";
  const inside=!!LANG_NAMES[lang] && !!selectedCategory;
  document.body.classList.toggle("inside",inside);
+ document.body.classList.toggle("group",inside && subFolders(lang,selectedCategory).length>0);
  $("back").hidden=!inside;
- $("heading").textContent=!lang?"":inside?selectedCategory:LANG_NAMES[lang];
+ $("back").textContent=selectedCategory.includes(" / ")?"→ واپس":"→ تمام فولڈر";
+ $("heading").textContent=!lang?"":inside?selectedCategory.split(" / ").pop():LANG_NAMES[lang];
  showCategories();
  if(inside)$("heading").style.setProperty("--c",folderColor(lang,selectedCategory));
  showKalam();
@@ -2328,10 +2328,23 @@ function render(){
 const COLORS=["#b3261e","#1565c0","#2e7d32","#6a1b9a","#c45100","#00796b","#ad1457","#4527a0",
  "#6d7a00","#0277bd","#795548","#8e2477","#00695c","#d84315","#283593","#558b2f",
  "#546e7a","#8d6e00","#c2185b","#00838f","#5d4037","#7b1fa2","#1b5e20","#9a0036",
- "#33691e","#3949ab"];
+ "#33691e","#3949ab","#a0522d","#2f4f8f"];
+// "سلام ، معراج ، میلاد / میلاد شریف" → بڑا فولڈر اور اس کے اندر کا فولڈر
+const topFolder = c => c.split(" / ")[0];
+const subFolders = (l,name) => [...new Set(inLang(l).map(k=>k.category))].filter(c=>c.startsWith(name+" / "));
+const inFolder = (k,name) => k.category===name || k.category.startsWith(name+" / ");
+// چار یار خلافت کی ترتیب سے
+const YAAR=["مناقبِ صدیق","مناقبِ عمر","مناقبِ عثمان","مناقبِ علی"];
+const yaarRank = c => {const i=YAAR.indexOf(c.split(" / ")[1]);return i<0?99:i};
 function folderColor(l,cat){
  if(cat===ALL)return "#8a6420";
- const all=[...new Set(["urdu","punjabi","other"].flatMap(x=>inLang(x).map(k=>x+"|"+k.category)))];
+ const keys=["urdu","punjabi","other"];
+ const all=[...new Set(keys.flatMap(x=>inLang(x).map(k=>x+"|"+k.category)))];
+ // بڑے فولڈروں کے رنگ آخر میں، تاکہ باقی فولڈروں کے رنگ نہ بدلیں
+ keys.forEach(x=>inLang(x).forEach(k=>{
+  const t=x+"|"+topFolder(k.category);
+  if(!all.includes(t))all.push(t);
+ }));
  // پنجابی کے تھوڑے فولڈر ہیں، انہیں ایک دوسرے سے بالکل جدا رنگ
  const n=Math.max(0,all.filter(x=>x.startsWith(l+"|")).indexOf(l+"|"+cat));
  const list=l==="punjabi"?["#1565c0","#b3261e","#2e7d32","#6a1b9a","#c45100","#00796b",...COLORS]:COLORS;
@@ -2342,13 +2355,15 @@ function showCategories(){
  const box=$("categories");
  box.innerHTML="";
  if(!loaded||!LANG_NAMES[lang])return;
- const cats=[ALL,...new Set(inLang(lang).map(k=>k.category))];
+ const subs=selectedCategory?subFolders(lang,selectedCategory):[];
+ const cats=subs.length?subs.sort((a,b)=>yaarRank(a)-yaarRank(b))
+  :[ALL,...new Set(inLang(lang).map(k=>topFolder(k.category)))];
  cats.forEach(cat=>{
   const btn=document.createElement("button");
   btn.type="button";
   btn.className="cat";
   btn.style.setProperty("--c",folderColor(lang,cat));
-  btn.textContent=cat;
+  btn.textContent=subs.length?cat.slice(selectedCategory.length+3):cat;
   btn.onclick=()=>go(lang,cat);
   box.appendChild(btn);
  });
@@ -2419,11 +2434,12 @@ function showKalam(){
  const query=$("search").value.trim();
  // زبان کے صفحے پر صرف فولڈر؛ تلاش لکھیں تو نتائج
  $("categories").hidden=!!query;
- if((!lang || !selectedCategory) && !query){info.textContent="";return}
+ const group=lang && selectedCategory && subFolders(lang,selectedCategory).length>0;
+ if((!lang || !selectedCategory || group) && !query){info.textContent="";return}
 
  let pool=lang?inLang(lang):kalam;
  if(lang && selectedCategory && selectedCategory!==ALL)
-  pool=pool.filter(k=>k.category===selectedCategory);
+  pool=pool.filter(k=>inFolder(k,selectedCategory));
  // ہر فہرست حروفِ تہجی کی ترتیب سے؛ تلاش میں بہترین نتیجہ پہلے
  const found=search([...pool].sort(byAlphabet),query);
 
@@ -2470,7 +2486,8 @@ $("search").addEventListener("input",()=>{
 });
 $("retry").onclick=loadKalam;
 $("back").onclick=()=>{
- if(history.state&&history.state.inApp){history.back()}else go(lang);
+ if(history.state&&history.state.inApp){history.back()}
+ else go(lang,selectedCategory.includes(" / ")?topFolder(selectedCategory):"");
 };
 addEventListener("popstate",()=>{
  if(!$("reader").hidden){closeReader();return} // واپس: صرف کلام بند ہو، فہرست وہیں رہے
