@@ -1976,6 +1976,9 @@ const CSV_URL =
 
 // ٹیب کے نام سے شروع کا "مناقب" ہٹانا
 const TAB_RENAME=/^مناقب[\s\u0650]*(?=چار یار|امام|چادر|خواجہ|چادری|باباجی)/;
+// چار یار کے اندر والے فولڈروں کے نام
+const YAAR_NAMES={"صدیق":"حضرت صدیقِ اکبر","عمر":"حضرت عمرِ فاروق","عثمان":"حضرت عثمانِ غنی","علی":"حضرت علی المرتضی"};
+const YAAR_RENAME=/ \/ مناقب[\s\u0650]*(صدیق|عمر|عثمان|علی)$/;
 const ALL = "تمام کلام";
 const PAGE_SIZE = 60;
 const LANG_NAMES = {urdu:"اردو کلام", punjabi:"پنجابی کلام", other:"زبان درج نہیں"};
@@ -2199,7 +2202,7 @@ function readRows(rows){
    if(prefix!=="other" && parts.length>1)parts.shift();
    return {
    name:get(r,iName).replace(/\.pdf$/i,""),
-   category:parts.join(" / ").replace(/\s+/g," ").replace(TAB_RENAME,""),
+   category:parts.join(" / ").replace(/\s+/g," ").replace(TAB_RENAME,"").replace(YAAR_RENAME,(m,n)=>" / "+YAAR_NAMES[n]),
    link:get(r,iLink),
    lang:own!=="other"?own:prefix,
    roman:get(r,iRoman),
@@ -2399,7 +2402,7 @@ const inFolder = (k,name) => k.category===name || k.category.startsWith(name+" /
 const TAB_ORDER=[ALL,"متفرق کلام","حمد و دعا و مناجات","لیس الھادی الاھو","کچھ ہوش کے ناخن لو","تضمیناتِ فیضی","نعت شریف","نعت ، استغاثہ","استغاثہ جات","سلام ، معراج ، میلاد","یادِ مدینہ","چار یار","امام حسین","چادر والی سرکار","خواجہ جی سرکار","چادری سرکار","باباجی سرکار","نقشِ تصوف","پِیا شاعری"];
 const tabRank = c => {const i=TAB_ORDER.indexOf(c);return i<0?99:i};
 // چار یار خلافت کی ترتیب سے
-const YAAR=["مناقبِ صدیق","مناقبِ عمر","مناقبِ عثمان","مناقبِ علی"];
+const YAAR=Object.values(YAAR_NAMES);
 const yaarRank = c => {const i=YAAR.indexOf(c.split(" / ")[1]);return i<0?99:i};
 function folderColor(l,cat){
  if(cat===ALL)return "#8a6420";
