@@ -1,0 +1,19 @@
+name: Drive list
+on:
+  push:
+    branches: [drive-list]
+    paths: [list.py]
+permissions:
+  contents: write
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 list.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add listing.json
+          git commit -m "Drive listing"
+          git push
