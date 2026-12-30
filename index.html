@@ -198,6 +198,27 @@ body:not(.inside) .search{margin-bottom:8px;padding-block:3px}
 /* "ز" کا نقطہ صاف نظر آئے */
 header .faizan{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;font-size:clamp(12px,3.5vw,18px);line-height:2.2}
 header .takhallus .qalam{font-size:.66em;color:#fff0c2}
+/* سرورق: آدھا مہرون، آدھا سنہری؛ درمیان میں گھلتے رنگ */
+body:not(.inside){
+ --hero:min(clamp(170px,calc(100vh - 340px),560px),calc(min(100vw,540px) * 1.023));
+ min-height:100vh;color:#4a0713;
+ background:linear-gradient(180deg,#4a0713 0,#4a0713 calc(var(--hero) - 14px),#8a3a22 calc(var(--hero) + 8px),#c38b36 calc(var(--hero) + 28px),#e6bc58 calc(var(--hero) + 52px),#f2d379 75vh,#dcae45 100vh) no-repeat #dcae45;
+}
+@supports (height:100svh){body:not(.inside){--hero:min(clamp(170px,calc(100svh - 340px),560px),calc(min(100vw,540px) * 1.023))}}
+body:not(.inside) header{background:transparent}
+body:not(.inside) header h1 img{mix-blend-mode:lighten}
+body:not(.inside) header .faizan{color:#4a0713;border-color:#6b0f22;background:linear-gradient(180deg,#f8e3a0,#e9c265);box-shadow:0 3px 10px #4a071340}
+body:not(.inside) header .takhallus,body:not(.inside) header .takhallus .qalam{color:#5a0a18;text-shadow:0 1px 0 #fff3c4}
+body:not(.inside) .sections .section,body:not(.inside) .sections:not(.compact) .section,body:not(.inside) .tool{
+ color:#5a0a18;border-color:#6b0f22;background:linear-gradient(180deg,#fbeab0,#e7bd57);box-shadow:0 3px 8px #4a071338;
+}
+body:not(.inside) .sections .section small{color:#5a0a18}
+body:not(.inside) .sections .section.active,body:not(.inside) .sections:not(.compact) .section.active{color:#f8dc92;background:linear-gradient(180deg,#6b0f22,#3a0510)}
+body:not(.inside) .sections .section.active small{color:#f8dc92}
+body:not(.inside) .search{border:2px solid #6b0f22}
+body:not(.inside) .info,body:not(.inside) .link-btn,body:not(.inside) .tools p,body:not(.inside) .group{color:#4a0713}
+body:not(.inside) .heading{color:#4a0713;border-color:#6b0f22}
+body:not(.inside) footer{color:#4a0713}
 </style>
 <script>document.documentElement.dir="rtl";document.documentElement.lang="ur"</script>
 <header>
