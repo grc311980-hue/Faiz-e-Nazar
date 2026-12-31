@@ -1,6 +1,6 @@
 // فیضِ نظر: بغیر انٹرنیٹ کھلنے کی سہولت
 // انٹرنیٹ ہو تو ہمیشہ تازہ ایپ، نہ ہو تو موبائل میں محفوظ کاپی
-const CACHE = "faiz-v18";
+const CACHE = "faiz-v19";
 const KALAM = "faiz-kalam";   // محفوظ کیے ہوئے کلام کے صفحے
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Gulzar&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap";
@@ -63,9 +63,14 @@ self.addEventListener("fetch", e => {
    const cache = await caches.open(KALAM);
    const saved = await cache.match(req.url);
    if(saved) return saved;
-   const res = await fetch(req.url);
-   if(res.ok) await cache.put(req.url, res.clone());
-   return res;
+   try{
+    const res = await fetch(req.url);
+    if(res.ok) await cache.put(req.url, res.clone());
+    return res;
+   }catch(err){
+    // انٹرنیٹ بند ہو تو اسی صفحے کی پرانی کاپی
+    return (await cache.match(req.url, {ignoreSearch:true})) || Response.error();
+   }
   })());
   return;
  }
