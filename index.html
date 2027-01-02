@@ -244,6 +244,12 @@ header{overflow-x:clip}
 .decor .bulb{animation:twinkle var(--t) ease-in-out var(--d) infinite}
 @keyframes twinkle{0%,100%{opacity:1}50%{opacity:.4}}
 @media (prefers-reduced-motion:reduce){.petals{display:none}.decor .bulb{animation:none}}
+.kalam{position:relative;cursor:pointer}
+.kalam .rowlink{color:inherit;text-decoration:none}
+.kalam .rowlink::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.kalam:active{filter:brightness(1.18)}
+.kalam .links{position:relative;z-index:1}
+.kalam .heart{min-width:44px}
 </style>
 <script>document.documentElement.dir="rtl";document.documentElement.lang="ur"</script>
 <header>
@@ -2538,11 +2544,13 @@ function makeCard(k){
  card.className="kalam";
  const details=document.createElement("div");
  const title=document.createElement("h3");
- title.textContent=k.name;
  details.append(title);
  const links=document.createElement("div");
  links.className="links";
- const open=button(k.link,"کلام کھولیں");
+ // پوری سطر دبانے پر کلام کھلتا ہے
+ const open=button(k.link,k.name);
+ open.className="rowlink";
+ title.append(open);
  open.addEventListener("click",e=>{
   if(pagesOf(k)){e.preventDefault();openReader(k)}
   else if(!navigator.onLine)notice("انٹرنیٹ بند ہے اور یہ کلام ابھی محفوظ نہیں ہوا۔");
@@ -2559,7 +2567,7 @@ function makeCard(k){
   heart.classList.add("remove");
   heart.removeAttribute("aria-pressed");
  }
- links.append(heart,open);
+ links.append(heart);
  if(k.audio)links.append(button(k.audio,"آڈیو"));
  if(k.video)links.append(button(k.video,"ویڈیو"));
  if(k.youtube)links.append(button(k.youtube,"YouTube"));
